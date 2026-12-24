@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cutz's challenge list</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #131c31 0%, #090d16 60%);
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+    .tab-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(168, 85, 247, 0.25));
+      border-color: rgba(34, 211, 238, 0.6);
+      color: #fff;
+    }
+  </style>
+</head>
+<body class="pb-16">
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 glass border-x-0 border-t-0">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center font-black text-slate-950 text-lg">
+          C
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white leading-tight">cutz's challenge list</h1>
+          <div id="syncStatus" class="text-[11px] text-amber-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            Connecting to Firebase...
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap items-center gap-2 text-sm">
+        <button onclick="switchTab('list')" id="tab-list" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition tab-active">List</button>
+        <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Leaderboard</button>
+        <button onclick="switchTab('mod')" id="tab-mod" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-cyan-300">Mod Panel</button>
+        <button onclick="switchTab('owner')" id="tab-owner" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-amber-300">Owner Panel</button>
+        <a href="https://discord.gg/z547VT6ByC" target="_blank" rel="noopener noreferrer"
+           class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">
+          Discord
+        </a>
+        <div id="authArea" class="flex items-center gap-2 ml-1">
+          <button onclick="signInWithGoogle()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition">
+            Sign In
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 mt-6">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-500/40 text-sm text-white shadow-xl"></div>
+
+    <!-- LIST VIEW -->
+    <section id="view-list">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-xl font-bold text-white">Challenge List</h2>
+        <input id="searchInput" oninput="renderList()" type="text" placeholder="Search levels, creators, verifiers..."
+               class="w-full sm:w-72 px-3.5 py-2 rounded-lg bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+      </div>
+      <div id="levelsContainer" class="space-y-3">
+        <div class="glass rounded-xl p-8 text-center text-slate-400">
+          No levels on the list yet.
+        </div>
+      </div>
+    </section>
+
+    <!-- LEADERBOARD VIEW -->
+    <section id="view-leaderboard" class="hidden">
+      <h2 class="text-xl font-bold text-white mb-4">Player Leaderboard</h2>
+      <div class="glass rounded-xl overflow-hidden">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-900/80 text-slate-400 uppercase text-xs">
+            <tr>
+              <th class="px-4 py-3">#</th>
+              <th class="px-4 py-3">Player</th>
+              <th class="px-4 py-3">Completed Levels</th>
+              <th class="px-4 py-3">Records</th>
+              <th class="px-4 py-3 text-right">Points</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-slate-800">
+            <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No player records yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- MOD PANEL -->
+    <section id="view-mod" class="hidden">
+      <h2 class="text-xl font-bold text-cyan-300 mb-4">Mod Panel</h2>
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Menu 1: Add Player Record -->
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-lg font-semibold text-white mb-3">Add Player Record</h3>
+          <form onsubmit="handleAddRecord(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Level</label>
+              <select id="recLevelId" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+                <option value="">Select a level...</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Player Name</label>
+              <input id="recPlayer" type="text" required placeholder="e.g. cutz"
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Progress (%)</label>
+              <input id="recProgress" type="number" min="1" max="100" value="100" required
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Video Proof URL (optional)</label>
+              <input id="recVideo" type="url" placeholder="https://youtube.com/..."
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
+              Save Record
+            </button>
+          </form>
+        </div>
+
+        <!-- Menu 2: Add New Level -->
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-lg font-semibold text-white mb-3">Add New Level</h3>
+          <form onsubmit="handleAddLevel(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Level Name</label>
+              <input id="lvlName" type="text" required placeholder="e.g. Crimson Pulse"
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Placement Rank (#1 is hardest)</label>
+              <input id="lvlRank" type="number" min="1" value="1" required
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Creator(s)</label>
+                <input id="lvlCreator" type="text" required placeholder="Creator name"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Verifier</label>
+                <input id="lvlVerifier" type="text" required placeholder="Verifier name"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Video Proof URL (optional)</label>
+              <input id="lvlVideo" type="url" placeholder="https://youtube.com/..."
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-purple-500 hover:bg-purple-400 text-white font-semibold text-sm transition">
+              Add Level to List
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- OWNER PANEL -->
+    <section id="view-owner" class="hidden space-y-6">
+      <h2 class="text-xl font-bold text-amber-300">Owner Panel</h2>
+
+      <!-- Manage Moderators -->
+      <div class="glass rounded-xl p-5">
+        <h3 class="text-lg font-semibold text-white mb-3">Manage Moderators</h3>
+        <form onsubmit="handleAddMod(event)" class="flex flex-wrap gap-2 mb-4">
+          <input id="modEmailInput" type="email" required placeholder="moderator@gmail.com"
+                 class="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition">
+            Add Mod
+          </button>
+        </form>
+        <div id="modsList" class="space-y-2 text-sm">
+          <p class="text-slate-400">No moderators added yet.</p>
+        </div>
+      </div>
+
+      <!-- Manage Levels -->
+      <div class="glass rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-lg font-semibold text-white">Reorder / Delete Levels</h3>
+          <button onclick="handleClearAll()" class="px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-semibold transition">
+            Clear All Data
+          </button>
+        </div>
+        <div id="ownerLevelsList" class="space-y-2 text-sm">
+          <p class="text-slate-400">No levels to manage.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, onSnapshot, addDoc, setDoc, deleteDoc, writeBatch, getDocs
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const OWNER_EMAIL = "cutzyy13@gmail.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCu0dsSe-2wWxCbRnxDCRsXajNN_KTDZlE",
+      authDomain: "cutz-s-challenge-list.firebaseapp.com",
+      projectId: "cutz-s-challenge-list",
+      storageBucket: "cutz-s-challenge-list.firebasestorage.app",
+      messagingSenderId: "1007965966954",
+      appId: "1:1007965966954:web:42f893b00519ec9ffc7013",
+      measurementId: "G-2Q9RZFKKGC"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let currentUser = null;
+    let userRole = "viewer"; // viewer | mod | owner
+    let levels = [];
+    let moderators = [];
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl border text-sm text-white shadow-xl ${
+        isError ? "bg-rose-950 border-rose-500" : "bg-slate-900 border-cyan-500/40"
+      }`;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function updateStatus(text, ok = true) {
+      const el = document.getElementById("syncStatus");
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${ok ? "bg-emerald-400" : "bg-rose-400"}"></span>${text}`;
+      el.className = `text-[11px] flex items-center gap-1.5 ${ok ? "text-emerald-300" : "text-rose-300"}`;
+    }
+
+    function computeRole() {
+      if (!currentUser || !currentUser.email) {
+        userRole = "viewer";
+      } else {
+        const email = currentUser.email.toLowerCase();
+        if (email === OWNER_EMAIL.toLowerCase()) {
+          userRole = "owner";
+        } else if (moderators.some(m => m.email.toLowerCase() === email)) {
+          userRole = "mod";
+        } else {
+          userRole = "viewer";
+        }
+      }
+
+      document.getElementById("tab-mod").classList.toggle("hidden", !(userRole === "mod" || userRole === "owner"));
+      document.getElementById("tab-owner").classList.toggle("hidden", userRole !== "owner");
+
+      const authArea = document.getElementById("authArea");
+      if (currentUser) {
+        const badgeColor = userRole === "owner" ? "text-amber-300" : userRole === "mod" ? "text-cyan-300" : "text-slate-300";
+        authArea.innerHTML = `
+          <span class="text-xs px-2 py-1 rounded bg-slate-800 border border-slate-700 ${badgeColor} uppercase font-semibold">${userRole}</span>
+          <button onclick="signOutUser()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition">Sign Out</button>
+        `;
+      } else {
+        authArea.innerHTML = `
+          <button onclick="signInWithGoogle()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition">Sign In</button>
+        `;
+      }
+    }
+
+    window.switchTab = (tab) => {
+      ["list", "leaderboard", "mod", "owner"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
+      });
+    };
+
+    window.signInWithGoogle = async () => {
+      try {
+        await signInWithPopup(auth, provider);
+        showToast("Signed in!");
+      } catch (err) {
+        console.error(err);
+        showToast("Sign-in failed: " + err.message, true);
+      }
+    };
+
+    window.signOutUser = async () => {
+      await signOut(auth);
+      switchTab("list");
+      showToast("Signed out.");
+    };
+
+    // Listen to Auth
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      computeRole();
+    });
+
+    // Real-time Firestore listeners
+    onSnapshot(collection(db, "levels"), (snap) => {
+      levels = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+      updateStatus("Live Firebase Sync", true);
+      renderList();
+      renderLeaderboard();
+      renderLevelSelect();
+      renderOwnerLevels();
+    }, (err) => {
+      console.error(err);
+      updateStatus("Firestore error (check rules)", false);
+    });
+
+    onSnapshot(collection(db, "moderators"), (snap) => {
+      moderators = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      computeRole();
+      renderModsList();
+    }, (err) => console.error(err));
+
+    window.renderList = () => {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+      const container = document.getElementById("levelsContainer");
+      const filtered = levels.filter(l =>
+        !q ||
+        (l.name || "").toLowerCase().includes(q) ||
+        (l.creator || "").toLowerCase().includes(q) ||
+        (l.verifier || "").toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="glass rounded-xl p-8 text-center text-slate-400">No levels found.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(lvl => {
+        const records = Array.isArray(lvl.records) ? lvl.records : [];
+        const recordsHtml = records.length
+          ? records.map(r => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-xs">
+                <strong class="text-white">${escapeHtml(r.player)}</strong>
+                <span class="text-cyan-300">${r.progress}%</span>
+                ${r.video ? `<a href="${escapeAttr(r.video)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Video</a>` : ""}
+              </span>`).join("")
+          : `<span class="text-xs text-slate-500">No records yet.</span>`;
+
+        return `
+          <div class="glass rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 shrink-0 rounded-xl bg-slate-900 border border-cyan-500/40 flex items-center justify-center font-black text-cyan-300 text-lg">
+                #${lvl.rank}
+              </div>
+              <div>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                  ${escapeHtml(lvl.name)}
+                  ${lvl.video ? `<a href="${escapeAttr(lvl.video)}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2 py-0.5 rounded bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50">Watch</a>` : ""}
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Creator: <span class="text-slate-200">${escapeHtml(lvl.creator)}</span> &bull;
+                  Verifier: <span class="text-slate-200">${escapeHtml(lvl.verifier)}</span>
+                </p>
+                <div class="flex flex-wrap gap-1.5 mt-2.5">${recordsHtml}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    function renderLeaderboard() {
+      const scores = {};
+      levels.forEach(lvl => {
+        const pts = Math.max(10, Math.round(1000 / Math.max(1, lvl.rank)));
+        (lvl.records || []).forEach(r => {
+          const key = (r.player || "").trim();
+          if (!key) return;
+          if (!scores[key]) scores[key] = { name: key, completed: 0, records: 0, points: 0 };
+          scores[key].records += 1;
+          if (Number(r.progress) >= 100) {
+            scores[key].completed += 1;
+            scores[key].points += pts;
+          } else {
+            scores[key].points += Math.round(pts * (Number(r.progress) / 200));
+          }
+        });
+      });
+
+      const sorted = Object.values(scores).sort((a, b) => b.points - a.points);
+      const tbody = document.getElementById("leaderboardBody");
+      if (!sorted.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No player records yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map((p, i) => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-bold text-cyan-300">#${i + 1}</td>
+          <td class="px-4 py-3 font-semibold text-white">${escapeHtml(p.name)}</td>
+          <td class="px-4 py-3">${p.completed}</td>
+          <td class="px-4 py-3">${p.records}</td>
+          <td class="px-4 py-3 text-right font-mono text-amber-300">${p.points}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderLevelSelect() {
+      const sel = document.getElementById("recLevelId");
+      sel.innerHTML = `<option value="">Select a level...</option>` +
+        levels.map(l => `<option value="${l.id}">#${l.rank} - ${escapeHtml(l.name)}</option>`).join("");
+    }
+
+    function renderModsList() {
+      const el = document.getElementById("modsList");
+      if (!moderators.length) {
+        el.innerHTML = `<p class="text-slate-400">No moderators added yet.</p>`;
+        return;
+      }
+      el.innerHTML = moderators.map(m => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800">
+          <span class="text-white">${escapeHtml(m.email)}</span>
+          <button onclick="handleRemoveMod('${m.id}')" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Remove</button>
+        </div>
+      `).join("");
+    }
+
+    function renderOwnerLevels() {
+      const el = document.getElementById("ownerLevelsList");
+      if (!levels.length) {
+        el.innerHTML = `<p class="text-slate-400">No levels to manage.</p>`;
+        return;
+      }
+      el.innerHTML = levels.map((l, idx) => `
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800">
+          <div>
+            <span class="font-bold text-cyan-300 mr-2">#${l.rank}</span>
+            <span class="text-white font-medium">${escapeHtml(l.name)}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="moveLevel('${l.id}', -1)" ${idx === 0 ? "disabled" : ""} class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-xs">↑</button>
+            <button onclick="moveLevel('${l.id}', 1)" ${idx === levels.length - 1 ? "disabled" : ""} class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-xs">↓</button>
+            <button onclick="deleteLevel('${l.id}')" class="px-2.5 py-1 rounded bg-rose-600/30 hover:bg-rose-600/60 text-rose-300 text-xs font-semibold">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.handleAddLevel = async (e) => {
+      e.preventDefault();
+      if (userRole !== "mod" && userRole !== "owner") return showToast("Permission denied.", true);
+
+      const name = document.getElementById("lvlName").value.trim();
+      let rank = parseInt(document.getElementById("lvlRank").value, 10) || 1;
+      const creator = document.getElementById("lvlCreator").value.trim();
+      const verifier = document.getElementById("lvlVerifier").value.trim();
+      const video = document.getElementById("lvlVideo").value.trim();
+
+      if (rank < 1) rank = 1;
+      if (rank > levels.length + 1) rank = levels.length + 1;
+
+      try {
+        const batch = writeBatch(db);
+        levels.forEach(l => {
+          if (l.rank >= rank) {
+            batch.update(doc(db, "levels", l.id), { rank: l.rank + 1 });
+          }
+        });
+        await batch.commit();
+
+        await addDoc(collection(db, "levels"), {
+          name, rank, creator, verifier, video, records: [], createdAt: Date.now()
+        });
+        e.target.reset();
+        document.getElementById("lvlRank").value = 1;
+        showToast(`Added "${name}" at #${rank}!`);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to save level: " + err.message, true);
+      }
+    };
+
+    window.handleAddRecord = async (e) => {
+      e.preventDefault();
+      if (userRole !== "mod" && userRole !== "owner") return showToast("Permission denied.", true);
+
+      const levelId = document.getElementById("recLevelId").value;
+      const player = document.getElementById("recPlayer").value.trim();
+      const progress = Math.min(100, Math.max(1, parseInt(document.getElementById("recProgress").value, 10) || 100));
+      const video = document.getElementById("recVideo").value.trim();
+
+      const lvl = levels.find(l => l.id === levelId);
+      if (!lvl) return showToast("Select a valid level.", true);
+
+      try {
+        const updatedRecords = Array.isArray(lvl.records) ? [...lvl.records] : [];
+        updatedRecords.push({ player, progress, video, createdAt: Date.now() });
+        await setDoc(doc(db, "levels", levelId), { records: updatedRecords }, { merge: true });
+        e.target.reset();
+        document.getElementById("recProgress").value = 100;
+        showToast(`Saved ${player}'s record (${progress}%)!`);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to save record: " + err.message, true);
+      }
+    };
+
+    window.handleAddMod = async (e) => {
+      e.preventDefault();
+      if (userRole !== "owner") return showToast("Only owner can add mods.", true);
+      const email = document.getElementById("modEmailInput").value.trim().toLowerCase();
+      if (!email) return;
+
+      try {
+        await setDoc(doc(db, "moderators", email), { email, addedAt: Date.now() });
+        e.target.reset();
+        showToast(`Added ${email} as Mod!`);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to add mod: " + err.message, true);
+      }
+    };
+
+    window.handleRemoveMod = async (id) => {
+      if (userRole !== "owner") return;
+      try {
+        await deleteDoc(doc(db, "moderators", id));
+        showToast("Moderator removed.");
+      } catch (err) {
+        showToast("Error: " + err.message, true);
+      }
+    };
+
+    window.moveLevel = async (id, dir) => {
+      if (userRole !== "owner") return;
+      const idx = levels.findIndex(l => l.id === id);
+      const swapIdx = idx + dir;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= levels.length) return;
+
+      try {
+        const batch = writeBatch(db);
+        const a = levels[idx];
+        const b = levels[swapIdx];
+        batch.update(doc(db, "levels", a.id), { rank: b.rank });
+        batch.update(doc(db, "levels", b.id), { rank: a.rank });
+        await batch.commit();
+        showToast("Rank updated!");
+      } catch (err) {
+        showToast("Error: " + err.message, true);
+      }
+    };
+
+    window.deleteLevel = async (id) => {
+      if (userRole !== "owner") return;
+      try {
+        await deleteDoc(doc(db, "levels", id));
+        const remaining = levels.filter(l => l.id !== id).sort((a, b) => a.rank - b.rank);
+        const batch = writeBatch(db);
+        remaining.forEach((l, i) => batch.update(doc(db, "levels", l.id), { rank: i + 1 }));
+        await batch.commit();
+        showToast("Level deleted.");
+      } catch (err) {
+        showToast("Error: " + err.message, true);
+      }
+    };
+
+    window.handleClearAll = async () => {
+      if (userRole !== "owner") return;
+      if (!confirm("Delete ALL levels and records permanently?")) return;
+      try {
+        const snap = await getDocs(collection(db, "levels"));
+        const batch = writeBatch(db);
+        snap.docs.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+        showToast("All levels cleared.");
+      } catch (err) {
+        showToast("Error: " + err.message, true);
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+    function escapeAttr(str) {
+      return String(str || "").replace(/"/g, "&quot;");
+    }
+  </script>
+</body>
+</html>
