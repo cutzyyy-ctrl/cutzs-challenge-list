@@ -393,20 +393,44 @@
 
     function renderLeaderboard() {
       const scores = {};
+
+      function getEntry(name) {
+        const key = name.trim().toLowerCase();
+        if (!scores[key]) {
+          scores[key] = { name: name.trim(), completed: 0, records: 0, points: 0 };
+        }
+        return scores[key];
+      }
+
       levels.forEach(lvl => {
         const pts = Math.max(10, Math.round(1000 / Math.max(1, lvl.rank)));
+        const verifierName = (lvl.verifier || "").trim();
+        const verifierKey = verifierName.toLowerCase();
+        let verifierHasFullRecord = false;
+
         (lvl.records || []).forEach(r => {
-          const key = (r.player || "").trim();
-          if (!key) return;
-          if (!scores[key]) scores[key] = { name: key, completed: 0, records: 0, points: 0 };
-          scores[key].records += 1;
+          const playerName = (r.player || "").trim();
+          if (!playerName) return;
+          const entry = getEntry(playerName);
+          entry.records += 1;
           if (Number(r.progress) >= 100) {
-            scores[key].completed += 1;
-            scores[key].points += pts;
+            entry.completed += 1;
+            entry.points += pts;
+            if (verifierKey && playerName.toLowerCase() === verifierKey) {
+              verifierHasFullRecord = true;
+            }
           } else {
-            scores[key].points += Math.round(pts * (Number(r.progress) / 200));
+            entry.points += Math.round(pts * (Number(r.progress) / 200));
           }
         });
+
+        // Award full completion points to the verifier if not already counted via a 100% record
+        if (verifierName && !verifierHasFullRecord) {
+          const vEntry = getEntry(verifierName);
+          vEntry.completed += 1;
+          vEntry.records += 1;
+          vEntry.points += pts;
+        }
       });
 
       const sorted = Object.values(scores).sort((a, b) => b.points - a.points);
