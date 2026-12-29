@@ -78,7 +78,7 @@
                  class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
         </div>
         <div>
-          <label id="securityQuestionLabel" class="block text-xs text-slate-400 mb-1">Security Question</label>
+          <label id="securityQuestionLabel" class="block text-xs text-slate-400 mb-1">Whats the secret code?</label>
           <input id="staffAnswer" type="password" required placeholder="Enter security answer"
                  class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
         </div>
@@ -392,11 +392,10 @@
       getFirestore, collection, doc, onSnapshot, addDoc, setDoc, deleteDoc, writeBatch, getDocs
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Customize your owner username and mod security question/answer below:
     const OWNER_USER = "cutz";
     const MOD_ACCESS = {
-      question: "Security Question: What is the mod secret code?",
-      answer: "cutzlist2026"
+      question: "Whats the secret code?",
+      answer: "welove6767"
     };
     const SESSION_KEY = "cutz_list_staff_session";
 
@@ -608,13 +607,11 @@
       });
     };
 
-    // Restore session if already signed in during this browser session
     const savedSession = sessionStorage.getItem(SESSION_KEY);
     if (savedSession) {
       activeStaffUser = savedSession;
     }
 
-    // Real-time Firestore listeners
     onSnapshot(collection(db, "levels"), (snap) => {
       levels = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
