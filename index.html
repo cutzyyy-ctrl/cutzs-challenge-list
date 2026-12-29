@@ -56,13 +56,38 @@
           Discord
         </a>
         <div id="authArea" class="flex items-center gap-2 ml-1">
-          <button onclick="signInWithGoogle()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition">
-            Sign In
+          <button onclick="openStaffModal()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition">
+            Staff Sign In
           </button>
         </div>
       </nav>
     </div>
   </header>
+
+  <!-- Staff Sign-In Modal -->
+  <div id="staffModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 space-y-4 border-cyan-500/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Staff Sign In</h3>
+        <button onclick="closeStaffModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <form onsubmit="handleStaffLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Username</label>
+          <input id="staffUsername" type="text" required placeholder="Enter staff username"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label id="securityQuestionLabel" class="block text-xs text-slate-400 mb-1">Security Question</label>
+          <input id="staffAnswer" type="password" required placeholder="Enter security answer"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
+          Verify &amp; Sign In
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <main class="max-w-6xl mx-auto px-4 mt-6">
@@ -213,7 +238,7 @@
     <section id="view-mod" class="hidden space-y-6">
       <h2 class="text-xl font-bold text-cyan-300">Mod Panel</h2>
       <div class="grid md:grid-cols-2 gap-6">
-        <!-- Menu 1: Add Player Record (No Flag field) -->
+        <!-- Menu 1: Add Player Record -->
         <div class="glass rounded-xl p-5">
           <h3 class="text-lg font-semibold text-white mb-3">Add Player Record</h3>
           <form onsubmit="handleAddRecord(event)" class="space-y-3">
@@ -335,10 +360,10 @@
       <div class="glass rounded-xl p-5">
         <h3 class="text-lg font-semibold text-white mb-3">Manage Moderators</h3>
         <form onsubmit="handleAddMod(event)" class="flex flex-wrap gap-2 mb-4">
-          <input id="modEmailInput" type="email" required placeholder="moderator@gmail.com"
+          <input id="modUserInput" type="text" required placeholder="moderator_username"
                  class="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
           <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition">
-            Add Mod
+            Add Mod Username
           </button>
         </form>
         <div id="modsList" class="space-y-2 text-sm">
@@ -363,12 +388,17 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, onSnapshot, addDoc, setDoc, deleteDoc, writeBatch, getDocs
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const OWNER_EMAIL = "cutzyy13@gmail.com";
+    // Customize your owner username and mod security question/answer below:
+    const OWNER_USER = "cutz";
+    const MOD_ACCESS = {
+      question: "Security Question: What is the mod secret code?",
+      answer: "cutzlist2026"
+    };
+    const SESSION_KEY = "cutz_list_staff_session";
 
     const COUNTRIES = [
       { code: "", flag: "", name: "No Flag / Unspecified" },
@@ -431,11 +461,9 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
     const db = getFirestore(app);
-    const provider = new GoogleAuthProvider();
 
-    let currentUser = null;
+    let activeStaffUser = "";
     let userRole = "viewer"; // viewer | mod | owner
     let levels = [];
     let packs = [];
@@ -444,6 +472,8 @@
     let unsubscribeSubmissions = null;
     const expandedLevelIds = new Set();
     let selectedPlayerKey = null;
+
+    document.getElementById("securityQuestionLabel").textContent = MOD_ACCESS.question;
 
     function populateCountrySelect() {
       const optionsHtml = COUNTRIES.map(c => {
@@ -496,17 +526,15 @@
     }
 
     function computeRole() {
-      if (!currentUser || !currentUser.email) {
+      const cleanUser = (activeStaffUser || "").trim().toLowerCase();
+      if (!cleanUser) {
         userRole = "viewer";
+      } else if (cleanUser === OWNER_USER.toLowerCase()) {
+        userRole = "owner";
+      } else if (moderators.some(m => (m.username || m.id || "").toLowerCase() === cleanUser)) {
+        userRole = "mod";
       } else {
-        const email = currentUser.email.toLowerCase();
-        if (email === OWNER_EMAIL.toLowerCase()) {
-          userRole = "owner";
-        } else if (moderators.some(m => m.email.toLowerCase() === email)) {
-          userRole = "mod";
-        } else {
-          userRole = "viewer";
-        }
+        userRole = "viewer";
       }
 
       const isStaff = userRole === "mod" || userRole === "owner";
@@ -517,18 +545,61 @@
       syncSubmissionsListener();
 
       const authArea = document.getElementById("authArea");
-      if (currentUser) {
-        const badgeColor = userRole === "owner" ? "text-amber-300" : userRole === "mod" ? "text-cyan-300" : "text-slate-300";
+      if (isStaff && activeStaffUser) {
+        const badgeColor = userRole === "owner" ? "text-amber-300" : "text-cyan-300";
         authArea.innerHTML = `
-          <span class="text-xs px-2 py-1 rounded bg-slate-800 border border-slate-700 ${badgeColor} uppercase font-semibold">${userRole}</span>
-          <button onclick="signOutUser()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition">Sign Out</button>
+          <span class="text-xs px-2 py-1 rounded bg-slate-800 border border-slate-700 ${badgeColor} font-semibold">${escapeHtml(activeStaffUser)} (${userRole})</span>
+          <button onclick="signOutStaff()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition">Sign Out</button>
         `;
       } else {
         authArea.innerHTML = `
-          <button onclick="signInWithGoogle()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition">Sign In</button>
+          <button onclick="openStaffModal()" class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold transition">Staff Sign In</button>
         `;
       }
     }
+
+    window.openStaffModal = () => {
+      document.getElementById("staffUsername").value = "";
+      document.getElementById("staffAnswer").value = "";
+      document.getElementById("staffModal").classList.remove("hidden");
+      document.getElementById("staffUsername").focus();
+    };
+
+    window.closeStaffModal = () => {
+      document.getElementById("staffModal").classList.add("hidden");
+    };
+
+    window.handleStaffLogin = (e) => {
+      e.preventDefault();
+      const username = document.getElementById("staffUsername").value.trim();
+      const answer = document.getElementById("staffAnswer").value.trim();
+
+      if (answer.toLowerCase() !== MOD_ACCESS.answer.toLowerCase()) {
+        return showToast("Incorrect security answer.", true);
+      }
+
+      const cleanLower = username.toLowerCase();
+      const isOwner = cleanLower === OWNER_USER.toLowerCase();
+      const isMod = moderators.some(m => (m.username || m.id || "").toLowerCase() === cleanLower);
+
+      if (!isOwner && !isMod) {
+        return showToast("Username not on the approved staff list.", true);
+      }
+
+      activeStaffUser = username;
+      sessionStorage.setItem(SESSION_KEY, username);
+      computeRole();
+      closeStaffModal();
+      showToast(`Signed in as ${username}!`);
+    };
+
+    window.signOutStaff = () => {
+      activeStaffUser = "";
+      sessionStorage.removeItem(SESSION_KEY);
+      computeRole();
+      switchTab("list");
+      showToast("Signed out.");
+    };
 
     window.switchTab = (tab) => {
       ["list", "packs", "leaderboard", "submit", "submissions", "mod", "owner"].forEach(t => {
@@ -537,26 +608,11 @@
       });
     };
 
-    window.signInWithGoogle = async () => {
-      try {
-        await signInWithPopup(auth, provider);
-        showToast("Signed in!");
-      } catch (err) {
-        console.error(err);
-        showToast("Sign-in failed: " + err.message, true);
-      }
-    };
-
-    window.signOutUser = async () => {
-      await signOut(auth);
-      switchTab("list");
-      showToast("Signed out.");
-    };
-
-    onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      computeRole();
-    });
+    // Restore session if already signed in during this browser session
+    const savedSession = sessionStorage.getItem(SESSION_KEY);
+    if (savedSession) {
+      activeStaffUser = savedSession;
+    }
 
     // Real-time Firestore listeners
     onSnapshot(collection(db, "levels"), (snap) => {
@@ -1123,12 +1179,15 @@
         el.innerHTML = `<p class="text-slate-400">No moderators added yet.</p>`;
         return;
       }
-      el.innerHTML = moderators.map(m => `
-        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800">
-          <span class="text-white">${escapeHtml(m.email)}</span>
-          <button onclick="handleRemoveMod('${m.id}')" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Remove</button>
-        </div>
-      `).join("");
+      el.innerHTML = moderators.map(m => {
+        const uname = m.username || m.id;
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800">
+            <span class="text-white">${escapeHtml(uname)}</span>
+            <button onclick="handleRemoveMod('${escapeAttr(m.id)}')" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Remove</button>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderOwnerLevels() {
@@ -1314,13 +1373,14 @@
     window.handleAddMod = async (e) => {
       e.preventDefault();
       if (userRole !== "owner") return showToast("Only owner can add mods.", true);
-      const email = document.getElementById("modEmailInput").value.trim().toLowerCase();
-      if (!email) return;
+      const username = document.getElementById("modUserInput").value.trim();
+      const docId = username.toLowerCase();
+      if (!docId) return;
 
       try {
-        await setDoc(doc(db, "moderators", email), { email, addedAt: Date.now() });
+        await setDoc(doc(db, "moderators", docId), { username, addedAt: Date.now() });
         e.target.reset();
-        showToast(`Added ${email} as Mod!`);
+        showToast(`Added ${username} as Mod!`);
       } catch (err) {
         console.error(err);
         showToast("Failed to add mod: " + err.message, true);
