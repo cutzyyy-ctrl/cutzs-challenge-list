@@ -43,7 +43,9 @@
 
       <nav class="flex flex-wrap items-center gap-2 text-sm">
         <button onclick="switchTab('list')" id="tab-list" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition tab-active">List</button>
+        <button onclick="switchTab('packs')" id="tab-packs" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Packs</button>
         <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Leaderboard</button>
+        <button onclick="switchTab('submit')" id="tab-submit" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Submit a Record</button>
         <button onclick="switchTab('mod')" id="tab-mod" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-cyan-300">Mod Panel</button>
         <button onclick="switchTab('owner')" id="tab-owner" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-amber-300">Owner Panel</button>
         <a href="https://discord.gg/z547VT6ByC" target="_blank" rel="noopener noreferrer"
@@ -69,7 +71,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <h2 class="text-xl font-bold text-white">Challenge List</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Click any level to view its records.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Click a level to copy its ID, watch the verified video, and view victors.</p>
         </div>
         <input id="searchInput" oninput="renderList()" type="text" placeholder="Search levels, IDs, creators, verifiers..."
                class="w-full sm:w-72 px-3.5 py-2 rounded-lg bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
@@ -77,6 +79,19 @@
       <div id="levelsContainer" class="space-y-3">
         <div class="glass rounded-xl p-8 text-center text-slate-400">
           No levels on the list yet.
+        </div>
+      </div>
+    </section>
+
+    <!-- PACKS VIEW -->
+    <section id="view-packs" class="hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-white">Challenge Packs</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Curated level groups created in the Mod Panel.</p>
+      </div>
+      <div id="packsContainer" class="grid md:grid-cols-2 gap-4">
+        <div class="glass rounded-xl p-8 text-center text-slate-400 md:col-span-2">
+          No packs created yet.
         </div>
       </div>
     </section>
@@ -108,9 +123,79 @@
       </div>
     </section>
 
+    <!-- SUBMIT A RECORD VIEW -->
+    <section id="view-submit" class="hidden">
+      <div class="max-w-2xl mx-auto glass rounded-xl p-6">
+        <div class="mb-5">
+          <h2 class="text-xl font-bold text-white">Submit a Record</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Submit your completion or progress run with video proof. Signed-in mods/owners publish straight to the list; viewers can copy a formatted submission block to share with staff.
+          </p>
+        </div>
+
+        <form onsubmit="handleRecordSubmission(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Level</label>
+            <select id="subLevelId" required class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white">
+              <option value="">Select a level...</option>
+            </select>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Player Name</label>
+              <input id="subPlayer" type="text" required placeholder="Your in-game / list name"
+                     class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Country Flag</label>
+              <select id="subCountry" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"></select>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Progress (%)</label>
+              <input id="subProgress" type="number" min="1" max="100" value="100" required
+                     class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Completion Video URL</label>
+              <input id="subVideo" type="url" required placeholder="https://youtu.be/... or https://youtube.com/..."
+                     class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Raw Footage / Clicks Link (optional)</label>
+            <input id="subRaw" type="url" placeholder="https://drive.google.com/... or video link"
+                   class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Notes (optional)</label>
+            <textarea id="subNotes" rows="2" placeholder="FPS, refresh rate, notes for list staff..."
+                      class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"></textarea>
+          </div>
+
+          <button id="subSubmitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
+            Submit Record
+          </button>
+        </form>
+
+        <div id="submissionReceipt" class="hidden mt-5 p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="submissionReceiptTitle" class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Submission Ready</span>
+            <button onclick="copySubmissionText()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-white">Copy Summary</button>
+          </div>
+          <pre id="submissionReceiptText" class="text-xs text-slate-300 whitespace-pre-wrap font-mono"></pre>
+        </div>
+      </div>
+    </section>
+
     <!-- MOD PANEL -->
-    <section id="view-mod" class="hidden">
-      <h2 class="text-xl font-bold text-cyan-300 mb-4">Mod Panel</h2>
+    <section id="view-mod" class="hidden space-y-6">
+      <h2 class="text-xl font-bold text-cyan-300">Mod Panel</h2>
       <div class="grid md:grid-cols-2 gap-6">
         <!-- Menu 1: Add Player Record -->
         <div class="glass rounded-xl p-5">
@@ -122,10 +207,16 @@
                 <option value="">Select a level...</option>
               </select>
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Player Name</label>
-              <input id="recPlayer" type="text" required placeholder="e.g. cutz"
-                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Player Name</label>
+                <input id="recPlayer" type="text" required placeholder="e.g. cutz"
+                       class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Country Flag</label>
+                <select id="recCountry" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"></select>
+              </div>
             </div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">Progress (%)</label>
@@ -177,14 +268,51 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Video Proof URL (optional)</label>
-              <input id="lvlVideo" type="url" placeholder="https://youtube.com/..."
+              <label class="block text-xs text-slate-400 mb-1">Verified Video URL (optional)</label>
+              <input id="lvlVideo" type="url" placeholder="https://youtube.com/watch?v=... or https://youtu.be/..."
                      class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <button type="submit" class="w-full py-2.5 rounded-lg bg-purple-500 hover:bg-purple-400 text-white font-semibold text-sm transition">
               Add Level to List
             </button>
           </form>
+        </div>
+      </div>
+
+      <!-- Menu 3: Create & Manage Packs -->
+      <div class="glass rounded-xl p-5">
+        <h3 class="text-lg font-semibold text-white mb-3">Create Challenge Pack</h3>
+        <form onsubmit="handleCreatePack(event)" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Pack Name</label>
+              <input id="packName" type="text" required placeholder="e.g. Wave Mastery Pack"
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Bonus Points (optional)</label>
+              <input id="packBonus" type="number" min="0" value="0"
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-2">Select Levels in Pack</label>
+            <div id="packLevelCheckboxes" class="grid sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-3 rounded-lg bg-slate-900/80 border border-slate-800">
+              <span class="text-xs text-slate-400">Add levels first to include them in a pack.</span>
+            </div>
+          </div>
+
+          <button type="submit" class="px-5 py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
+            Create Pack
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-800">
+          <h4 class="text-sm font-semibold text-slate-300 mb-3">Existing Packs</h4>
+          <div id="modPacksList" class="space-y-2 text-sm">
+            <p class="text-slate-400">No packs yet.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -232,6 +360,56 @@
 
     const OWNER_EMAIL = "cutzyy13@gmail.com";
 
+    const COUNTRIES = [
+      { code: "", flag: "", name: "No Flag / Unspecified" },
+      { code: "US", flag: "🇺🇸", name: "United States" },
+      { code: "CA", flag: "🇨🇦", name: "Canada" },
+      { code: "GB", flag: "🇬🇧", name: "United Kingdom" },
+      { code: "AU", flag: "🇦🇺", name: "Australia" },
+      { code: "DE", flag: "🇩🇪", name: "Germany" },
+      { code: "FR", flag: "🇫🇷", name: "France" },
+      { code: "ES", flag: "🇪🇸", name: "Spain" },
+      { code: "IT", flag: "🇮🇹", name: "Italy" },
+      { code: "NL", flag: "🇳🇱", name: "Netherlands" },
+      { code: "SE", flag: "🇸🇪", name: "Sweden" },
+      { code: "NO", flag: "🇳🇴", name: "Norway" },
+      { code: "FI", flag: "🇫🇮", name: "Finland" },
+      { code: "DK", flag: "🇩🇰", name: "Denmark" },
+      { code: "PL", flag: "🇵🇱", name: "Poland" },
+      { code: "RU", flag: "🇷🇺", name: "Russia" },
+      { code: "UA", flag: "🇺🇦", name: "Ukraine" },
+      { code: "BR", flag: "🇧🇷", name: "Brazil" },
+      { code: "MX", flag: "🇲🇽", name: "Mexico" },
+      { code: "AR", flag: "🇦🇷", name: "Argentina" },
+      { code: "CL", flag: "🇨🇱", name: "Chile" },
+      { code: "JP", flag: "🇯🇵", name: "Japan" },
+      { code: "KR", flag: "🇰🇷", name: "South Korea" },
+      { code: "CN", flag: "🇨🇳", name: "China" },
+      { code: "TW", flag: "🇹🇼", name: "Taiwan" },
+      { code: "PH", flag: "🇵🇭", name: "Philippines" },
+      { code: "SG", flag: "🇸🇬", name: "Singapore" },
+      { code: "MY", flag: "🇲🇾", name: "Malaysia" },
+      { code: "ID", flag: "🇮🇩", name: "Indonesia" },
+      { code: "TH", flag: "🇹🇭", name: "Thailand" },
+      { code: "VN", flag: "🇻🇳", name: "Vietnam" },
+      { code: "IN", flag: "🇮🇳", name: "India" },
+      { code: "TR", flag: "🇹🇷", name: "Turkey" },
+      { code: "IL", flag: "🇮🇱", name: "Israel" },
+      { code: "AE", flag: "🇦🇪", name: "United Arab Emirates" },
+      { code: "SA", flag: "🇸🇦", name: "Saudi Arabia" },
+      { code: "ZA", flag: "🇿🇦", name: "South Africa" },
+      { code: "NZ", flag: "🇳🇿", name: "New Zealand" },
+      { code: "PT", flag: "🇵🇹", name: "Portugal" },
+      { code: "IE", flag: "🇮🇪", name: "Ireland" },
+      { code: "CH", flag: "🇨🇭", name: "Switzerland" },
+      { code: "AT", flag: "🇦🇹", name: "Austria" },
+      { code: "BE", flag: "🇧🇪", name: "Belgium" },
+      { code: "CZ", flag: "🇨🇿", name: "Czechia" },
+      { code: "GR", flag: "🇬🇷", name: "Greece" },
+      { code: "HU", flag: "🇭🇺", name: "Hungary" },
+      { code: "RO", flag: "🇷🇴", name: "Romania" }
+    ];
+
     const firebaseConfig = {
       apiKey: "AIzaSyCu0dsSe-2wWxCbRnxDCRsXajNN_KTDZlE",
       authDomain: "cutz-s-challenge-list.firebaseapp.com",
@@ -250,9 +428,20 @@
     let currentUser = null;
     let userRole = "viewer"; // viewer | mod | owner
     let levels = [];
+    let packs = [];
     let moderators = [];
     const expandedLevelIds = new Set();
     let selectedPlayerKey = null;
+
+    function populateCountrySelects() {
+      const optionsHtml = COUNTRIES.map(c => {
+        const label = c.flag ? `${c.flag} ${c.name}` : c.name;
+        return `<option value="${escapeAttr(c.flag)}">${escapeHtml(label)}</option>`;
+      }).join("");
+      document.getElementById("subCountry").innerHTML = optionsHtml;
+      document.getElementById("recCountry").innerHTML = optionsHtml;
+    }
+    populateCountrySelects();
 
     function showToast(msg, isError = false) {
       const el = document.getElementById("toast");
@@ -287,6 +476,8 @@
 
       document.getElementById("tab-mod").classList.toggle("hidden", !(userRole === "mod" || userRole === "owner"));
       document.getElementById("tab-owner").classList.toggle("hidden", userRole !== "owner");
+      document.getElementById("subSubmitBtn").textContent =
+        (userRole === "mod" || userRole === "owner") ? "Publish Record Directly" : "Generate Submission Summary";
 
       const authArea = document.getElementById("authArea");
       if (currentUser) {
@@ -303,7 +494,7 @@
     }
 
     window.switchTab = (tab) => {
-      ["list", "leaderboard", "mod", "owner"].forEach(t => {
+      ["list", "packs", "leaderboard", "submit", "mod", "owner"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
       });
@@ -325,7 +516,6 @@
       showToast("Signed out.");
     };
 
-    // Listen to Auth
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
       computeRole();
@@ -337,19 +527,60 @@
         .sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
       updateStatus("Live Firebase Sync", true);
       renderList();
+      renderPacks();
       renderLeaderboard();
-      renderLevelSelect();
+      renderLevelSelects();
+      renderPackLevelCheckboxes();
       renderOwnerLevels();
     }, (err) => {
       console.error(err);
       updateStatus("Firestore error (check rules)", false);
     });
 
+    onSnapshot(collection(db, "packs"), (snap) => {
+      packs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      renderPacks();
+      renderModPacksList();
+    }, (err) => console.error(err));
+
     onSnapshot(collection(db, "moderators"), (snap) => {
       moderators = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       computeRole();
       renderModsList();
     }, (err) => console.error(err));
+
+    function getYouTubeEmbedUrl(url) {
+      if (!url) return "";
+      try {
+        const u = new URL(url);
+        let id = "";
+        if (u.hostname.includes("youtu.be")) {
+          id = u.pathname.replace("/", "").split("/")[0];
+        } else if (u.hostname.includes("youtube.com")) {
+          if (u.searchParams.get("v")) {
+            id = u.searchParams.get("v");
+          } else if (u.pathname.startsWith("/embed/")) {
+            id = u.pathname.split("/embed/")[1].split("/")[0];
+          } else if (u.pathname.startsWith("/shorts/")) {
+            id = u.pathname.split("/shorts/")[1].split("/")[0];
+          }
+        }
+        return id ? `https://www.youtube.com/embed/${encodeURIComponent(id)}` : "";
+      } catch {
+        return "";
+      }
+    }
+
+    window.copyLevelId = async (event, levelIdText) => {
+      event.stopPropagation();
+      try {
+        await navigator.clipboard.writeText(levelIdText);
+        showToast(`Copied Level ID: ${levelIdText}`);
+      } catch {
+        showToast("Could not copy automatically.", true);
+      }
+    };
 
     window.toggleLevelRecords = (levelId) => {
       if (expandedLevelIds.has(levelId)) {
@@ -378,16 +609,69 @@
 
       container.innerHTML = filtered.map(lvl => {
         const records = Array.isArray(lvl.records) ? lvl.records : [];
+        const verifierName = (lvl.verifier || "").trim();
+        const verifierKey = verifierName.toLowerCase();
         const isOpen = expandedLevelIds.has(lvl.id);
+        const embedUrl = getYouTubeEmbedUrl(lvl.video);
 
-        const recordsBodyHtml = records.length
-          ? `<div class="flex flex-wrap gap-2">${records.map(r => `
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-xs">
-                <strong class="text-white">${escapeHtml(r.player)}</strong>
-                <span class="text-cyan-300">${r.progress}%</span>
-                ${r.video ? `<a href="${escapeAttr(r.video)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Video</a>` : ""}
+        const victors = [];
+        const seenVictors = new Set();
+
+        function addVictor(name, flag = "", video = "") {
+          const clean = String(name || "").trim();
+          const key = clean.toLowerCase();
+          if (!key || seenVictors.has(key)) return;
+          seenVictors.add(key);
+          victors.push({ name: clean, flag, video });
+        }
+
+        const verifierRec = records.find(r => (r.player || "").trim().toLowerCase() === verifierKey);
+        if (verifierName) {
+          addVictor(verifierName, verifierRec?.flag || "", verifierRec?.video || lvl.video || "");
+        }
+
+        const progressRuns = [];
+        records.forEach(r => {
+          const pName = (r.player || "").trim();
+          if (!pName) return;
+          if (Number(r.progress) >= 100) {
+            addVictor(pName, r.flag || "", r.video || "");
+          } else {
+            progressRuns.push(r);
+          }
+        });
+
+        const victorsHtml = victors.length
+          ? `<div class="flex flex-wrap gap-2">${victors.map(v => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-emerald-500/30 text-xs">
+                ${v.flag ? `<span>${escapeHtml(v.flag)}</span>` : ""}
+                <strong class="text-white">${escapeHtml(v.name)}</strong>
+                ${v.video ? `<a href="${escapeAttr(v.video)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Video</a>` : ""}
               </span>`).join("")}</div>`
-          : `<p class="text-xs text-slate-400">No records submitted for this level yet.</p>`;
+          : `<p class="text-xs text-slate-500">No victors yet.</p>`;
+
+        const progressHtml = progressRuns.length
+          ? `<div class="mt-3">
+               <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Progress Records</div>
+               <div class="flex flex-wrap gap-2">${progressRuns.map(r => `
+                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-xs">
+                   ${r.flag ? `<span>${escapeHtml(r.flag)}</span>` : ""}
+                   <strong class="text-white">${escapeHtml(r.player)}</strong>
+                   <span class="text-cyan-300">${r.progress}%</span>
+                   ${r.video ? `<a href="${escapeAttr(r.video)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Video</a>` : ""}
+                 </span>`).join("")}</div>
+             </div>`
+          : "";
+
+        const videoPreviewHtml = lvl.video
+          ? (embedUrl
+              ? `<div class="aspect-video w-full max-w-xl rounded-lg overflow-hidden border border-slate-800 bg-black">
+                   <iframe src="${escapeAttr(embedUrl)}" title="${escapeAttr(lvl.name)} verified video" class="w-full h-full" allowfullscreen loading="lazy"></iframe>
+                 </div>`
+              : `<a href="${escapeAttr(lvl.video)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 text-xs font-medium">
+                   Open Verified Video
+                 </a>`)
+          : `<p class="text-xs text-slate-500">No verified video linked.</p>`;
 
         return `
           <div class="glass rounded-xl overflow-hidden transition">
@@ -401,8 +685,6 @@
                 <div class="min-w-0">
                   <h3 class="text-lg font-bold text-white flex flex-wrap items-center gap-2">
                     <span>${escapeHtml(lvl.name)}</span>
-                    ${lvl.levelId ? `<span class="text-xs font-mono font-normal px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-cyan-200">ID: ${escapeHtml(lvl.levelId)}</span>` : ""}
-                    ${lvl.video ? `<a href="${escapeAttr(lvl.video)}" onclick="event.stopPropagation()" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-2 py-0.5 rounded bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50">Watch</a>` : ""}
                   </h3>
                   <p class="text-xs text-slate-400 mt-0.5">
                     Creator: <span class="text-slate-200">${escapeHtml(lvl.creator)}</span> &bull;
@@ -411,19 +693,72 @@
                 </div>
               </div>
               <div class="shrink-0 flex items-center gap-2 text-xs text-slate-400">
-                <span>${records.length} ${records.length === 1 ? "record" : "records"}</span>
+                <span>${victors.length} ${victors.length === 1 ? "victor" : "victors"}</span>
                 <span class="text-cyan-300 font-bold text-sm">${isOpen ? "▲" : "▼"}</span>
               </div>
             </div>
+
             ${isOpen ? `
-              <div class="px-4 pb-4 pt-3 border-t border-slate-800/90 bg-slate-950/40">
-                <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Records</div>
-                ${recordsBodyHtml}
+              <div class="px-4 pb-5 pt-4 border-t border-slate-800/90 bg-slate-950/40 space-y-4">
+                <div class="flex flex-wrap items-center gap-3">
+                  ${lvl.levelId
+                    ? `<button onclick="copyLevelId(event, '${escapeAttr(lvl.levelId)}')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-xs font-mono text-cyan-200 transition">
+                         <span>ID: ${escapeHtml(lvl.levelId)}</span>
+                         <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-sans font-semibold">Copy ID</span>
+                       </button>`
+                    : `<span class="text-xs font-mono text-slate-500">ID: Not set</span>`}
+                </div>
+
+                <div>
+                  <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Verified Video</div>
+                  ${videoPreviewHtml}
+                </div>
+
+                <div>
+                  <div class="text-xs font-semibold uppercase tracking-wider text-emerald-300 mb-2">Victors (${victors.length})</div>
+                  ${victorsHtml}
+                  ${progressHtml}
+                </div>
               </div>` : ""}
           </div>
         `;
       }).join("");
     };
+
+    function renderPacks() {
+      const container = document.getElementById("packsContainer");
+      if (!packs.length) {
+        container.innerHTML = `<div class="glass rounded-xl p-8 text-center text-slate-400 md:col-span-2">No packs created yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = packs.map(pack => {
+        const packLevels = (pack.levelIds || [])
+          .map(id => levels.find(l => l.id === id))
+          .filter(Boolean)
+          .sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+
+        const itemsHtml = packLevels.length
+          ? `<div class="space-y-1.5 mt-3">${packLevels.map(l => `
+              <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">
+                <span class="text-white"><strong class="text-cyan-300 mr-1.5">#${l.rank}</strong>${escapeHtml(l.name)}</span>
+                <span class="text-slate-400">${escapeHtml(l.verifier || "")}</span>
+              </div>`).join("")}</div>`
+          : `<p class="text-xs text-slate-500 mt-2">No levels in this pack.</p>`;
+
+        return `
+          <div class="glass rounded-xl p-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-bold text-white">${escapeHtml(pack.name)}</h3>
+              ${Number(pack.bonusPoints) > 0
+                ? `<span class="text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300">+${Number(pack.bonusPoints)} pts</span>`
+                : `<span class="text-xs text-slate-400">${packLevels.length} ${packLevels.length === 1 ? "level" : "levels"}</span>`}
+            </div>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join("");
+    }
 
     function splitContributors(text) {
       return String(text || "")
@@ -435,7 +770,7 @@
     function buildLeaderboardData() {
       const players = {};
 
-      function ensurePlayer(name) {
+      function ensurePlayer(name, flag = "") {
         const clean = String(name || "").trim();
         const key = clean.toLowerCase();
         if (!key) return null;
@@ -443,6 +778,7 @@
           players[key] = {
             key,
             name: clean,
+            flag: flag || "",
             completed: 0,
             records: 0,
             points: 0,
@@ -451,6 +787,8 @@
             verified: [],
             progressRecords: []
           };
+        } else if (flag && !players[key].flag) {
+          players[key].flag = flag;
         }
         return players[key];
       }
@@ -465,7 +803,6 @@
           video: lvl.video || ""
         };
 
-        // Creators ("made")
         splitContributors(lvl.creator).forEach(creatorName => {
           const p = ensurePlayer(creatorName);
           if (p && !p.made.some(item => item.id === lvl.id)) {
@@ -473,14 +810,13 @@
           }
         });
 
-        // Verifier ("verified" + completion points)
         const verifierName = (lvl.verifier || "").trim();
         const verifierKey = verifierName.toLowerCase();
         let verifierHasFullRecord = false;
 
         (lvl.records || []).forEach(r => {
           const playerName = (r.player || "").trim();
-          const p = ensurePlayer(playerName);
+          const p = ensurePlayer(playerName, r.flag || "");
           if (!p) return;
           const prog = Number(r.progress);
           p.records += 1;
@@ -515,6 +851,20 @@
             }
           }
         }
+      });
+
+      // Bonus pack points when a player beats every level in a pack
+      packs.forEach(pack => {
+        const bonus = Number(pack.bonusPoints) || 0;
+        const packLevelIds = Array.isArray(pack.levelIds) ? pack.levelIds : [];
+        if (bonus <= 0 || !packLevelIds.length) return;
+
+        Object.values(players).forEach(p => {
+          const beatIds = new Set(p.beat.map(b => b.id));
+          if (packLevelIds.every(id => beatIds.has(id))) {
+            p.points += bonus;
+          }
+        });
       });
 
       return Object.values(players).sort((a, b) => b.points - a.points);
@@ -558,7 +908,10 @@
       panel.innerHTML = `
         <div class="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h3 class="text-lg font-bold text-white">${escapeHtml(player.name)}</h3>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              ${player.flag ? `<span>${escapeHtml(player.flag)}</span>` : ""}
+              <span>${escapeHtml(player.name)}</span>
+            </h3>
             <p class="text-xs text-slate-400">${player.points} pts &bull; ${player.completed} completed</p>
           </div>
           <button onclick="selectPlayer(null)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Close</button>
@@ -598,7 +951,12 @@
         return `
           <tr onclick="selectPlayer('${escapeAttr(p.key)}')" class="cursor-pointer transition ${isSelected ? "bg-cyan-500/10" : "hover:bg-slate-800/40"}">
             <td class="px-4 py-3 font-bold text-cyan-300">#${i + 1}</td>
-            <td class="px-4 py-3 font-semibold text-white underline decoration-slate-600 hover:decoration-cyan-400">${escapeHtml(p.name)}</td>
+            <td class="px-4 py-3 font-semibold text-white">
+              <span class="inline-flex items-center gap-2 underline decoration-slate-600 hover:decoration-cyan-400">
+                ${p.flag ? `<span>${escapeHtml(p.flag)}</span>` : ""}
+                <span>${escapeHtml(p.name)}</span>
+              </span>
+            </td>
             <td class="px-4 py-3">${p.completed}</td>
             <td class="px-4 py-3">${p.records}</td>
             <td class="px-4 py-3 text-right font-mono text-amber-300">${p.points}</td>
@@ -607,10 +965,42 @@
       }).join("");
     }
 
-    function renderLevelSelect() {
-      const sel = document.getElementById("recLevelId");
-      sel.innerHTML = `<option value="">Select a level...</option>` +
+    function renderLevelSelects() {
+      const html = `<option value="">Select a level...</option>` +
         levels.map(l => `<option value="${l.id}">#${l.rank} - ${escapeHtml(l.name)}${l.levelId ? ` (${escapeHtml(l.levelId)})` : ""}</option>`).join("");
+      document.getElementById("recLevelId").innerHTML = html;
+      document.getElementById("subLevelId").innerHTML = html;
+    }
+
+    function renderPackLevelCheckboxes() {
+      const el = document.getElementById("packLevelCheckboxes");
+      if (!levels.length) {
+        el.innerHTML = `<span class="text-xs text-slate-400">Add levels first to include them in a pack.</span>`;
+        return;
+      }
+      el.innerHTML = levels.map(l => `
+        <label class="flex items-center gap-2 px-2.5 py-1.5 rounded bg-slate-950/70 border border-slate-800 text-xs text-slate-200 cursor-pointer hover:border-cyan-500/40">
+          <input type="checkbox" value="${l.id}" class="pack-lvl-cb rounded border-slate-600 text-cyan-500 focus:ring-0" />
+          <span class="truncate"><strong class="text-cyan-300">#${l.rank}</strong> ${escapeHtml(l.name)}</span>
+        </label>
+      `).join("");
+    }
+
+    function renderModPacksList() {
+      const el = document.getElementById("modPacksList");
+      if (!packs.length) {
+        el.innerHTML = `<p class="text-slate-400">No packs yet.</p>`;
+        return;
+      }
+      el.innerHTML = packs.map(p => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800">
+          <div>
+            <span class="text-white font-semibold">${escapeHtml(p.name)}</span>
+            <span class="text-xs text-slate-400 ml-2">(${(p.levelIds || []).length} levels${Number(p.bonusPoints) > 0 ? `, +${Number(p.bonusPoints)} pts` : ""})</span>
+          </div>
+          <button onclick="deletePack('${p.id}')" class="text-xs text-rose-400 hover:text-rose-300 font-semibold">Delete</button>
+        </div>
+      `).join("");
     }
 
     function renderModsList() {
@@ -648,6 +1038,71 @@
         </div>
       `).join("");
     }
+
+    async function appendRecordToLevel(levelId, { player, flag, progress, video }) {
+      const lvl = levels.find(l => l.id === levelId);
+      if (!lvl) throw new Error("Level not found.");
+      const updatedRecords = Array.isArray(lvl.records) ? [...lvl.records] : [];
+      updatedRecords.push({ player, flag: flag || "", progress, video: video || "", createdAt: Date.now() });
+      await setDoc(doc(db, "levels", levelId), { records: updatedRecords }, { merge: true });
+    }
+
+    window.handleRecordSubmission = async (e) => {
+      e.preventDefault();
+      const levelId = document.getElementById("subLevelId").value;
+      const player = document.getElementById("subPlayer").value.trim();
+      const flag = document.getElementById("subCountry").value;
+      const progress = Math.min(100, Math.max(1, parseInt(document.getElementById("subProgress").value, 10) || 100));
+      const video = document.getElementById("subVideo").value.trim();
+      const raw = document.getElementById("subRaw").value.trim();
+      const notes = document.getElementById("subNotes").value.trim();
+
+      const lvl = levels.find(l => l.id === levelId);
+      if (!lvl) return showToast("Select a valid level.", true);
+
+      const summary = [
+        `Level: #${lvl.rank} - ${lvl.name}${lvl.levelId ? ` (ID: ${lvl.levelId})` : ""}`,
+        `Player: ${flag ? flag + " " : ""}${player}`,
+        `Progress: ${progress}%`,
+        `Video: ${video}`,
+        raw ? `Raw Footage: ${raw}` : "",
+        notes ? `Notes: ${notes}` : ""
+      ].filter(Boolean).join("\n");
+
+      const receiptEl = document.getElementById("submissionReceipt");
+      const titleEl = document.getElementById("submissionReceiptTitle");
+      const textEl = document.getElementById("submissionReceiptText");
+
+      if (userRole === "mod" || userRole === "owner") {
+        try {
+          await appendRecordToLevel(levelId, { player, flag, progress, video });
+          titleEl.textContent = "Published to List";
+          textEl.textContent = summary;
+          receiptEl.classList.remove("hidden");
+          e.target.reset();
+          document.getElementById("subProgress").value = 100;
+          showToast(`Published ${player}'s record (${progress}%)!`);
+        } catch (err) {
+          console.error(err);
+          showToast("Failed to publish record: " + err.message, true);
+        }
+      } else {
+        titleEl.textContent = "Submission Summary (Send to Mod/Owner)";
+        textEl.textContent = summary;
+        receiptEl.classList.remove("hidden");
+        showToast("Submission summary generated!");
+      }
+    };
+
+    window.copySubmissionText = async () => {
+      const text = document.getElementById("submissionReceiptText").textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Submission summary copied!");
+      } catch {
+        showToast("Could not copy summary.", true);
+      }
+    };
 
     window.handleAddLevel = async (e) => {
       e.preventDefault();
@@ -690,6 +1145,7 @@
 
       const levelId = document.getElementById("recLevelId").value;
       const player = document.getElementById("recPlayer").value.trim();
+      const flag = document.getElementById("recCountry").value;
       const progress = Math.min(100, Math.max(1, parseInt(document.getElementById("recProgress").value, 10) || 100));
       const video = document.getElementById("recVideo").value.trim();
 
@@ -697,15 +1153,45 @@
       if (!lvl) return showToast("Select a valid level.", true);
 
       try {
-        const updatedRecords = Array.isArray(lvl.records) ? [...lvl.records] : [];
-        updatedRecords.push({ player, progress, video, createdAt: Date.now() });
-        await setDoc(doc(db, "levels", levelId), { records: updatedRecords }, { merge: true });
+        await appendRecordToLevel(levelId, { player, flag, progress, video });
         e.target.reset();
         document.getElementById("recProgress").value = 100;
         showToast(`Saved ${player}'s record (${progress}%)!`);
       } catch (err) {
         console.error(err);
         showToast("Failed to save record: " + err.message, true);
+      }
+    };
+
+    window.handleCreatePack = async (e) => {
+      e.preventDefault();
+      if (userRole !== "mod" && userRole !== "owner") return showToast("Permission denied.", true);
+
+      const name = document.getElementById("packName").value.trim();
+      const bonusPoints = Math.max(0, parseInt(document.getElementById("packBonus").value, 10) || 0);
+      const levelIds = Array.from(document.querySelectorAll(".pack-lvl-cb:checked")).map(cb => cb.value);
+
+      if (!name) return;
+      if (!levelIds.length) return showToast("Select at least one level for the pack.", true);
+
+      try {
+        await addDoc(collection(db, "packs"), { name, bonusPoints, levelIds, createdAt: Date.now() });
+        e.target.reset();
+        document.getElementById("packBonus").value = 0;
+        showToast(`Created pack "${name}"!`);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to create pack: " + err.message, true);
+      }
+    };
+
+    window.deletePack = async (id) => {
+      if (userRole !== "mod" && userRole !== "owner") return showToast("Permission denied.", true);
+      try {
+        await deleteDoc(doc(db, "packs", id));
+        showToast("Pack deleted.");
+      } catch (err) {
+        showToast("Error: " + err.message, true);
       }
     };
 
