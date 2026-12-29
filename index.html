@@ -46,6 +46,9 @@
         <button onclick="switchTab('packs')" id="tab-packs" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Packs</button>
         <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Leaderboard</button>
         <button onclick="switchTab('submit')" id="tab-submit" class="px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition">Submit a Record</button>
+        <button onclick="switchTab('submissions')" id="tab-submissions" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-emerald-300">
+          Submissions <span id="subCountBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 font-bold">0</span>
+        </button>
         <button onclick="switchTab('mod')" id="tab-mod" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-cyan-300">Mod Panel</button>
         <button onclick="switchTab('owner')" id="tab-owner" class="hidden px-3 py-1.5 rounded-lg border border-transparent hover:bg-slate-800/80 transition text-amber-300">Owner Panel</button>
         <a href="https://discord.gg/z547VT6ByC" target="_blank" rel="noopener noreferrer"
@@ -129,7 +132,7 @@
         <div class="mb-5">
           <h2 class="text-xl font-bold text-white">Submit a Record</h2>
           <p class="text-xs text-slate-400 mt-1">
-            Submit your completion or progress run with video proof. Signed-in mods/owners publish straight to the list; viewers can copy a formatted submission block to share with staff.
+            Submit your completion or progress run with video proof. Your submission will be sent to the moderator queue for review.
           </p>
         </div>
 
@@ -148,7 +151,7 @@
                      class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Country Flag</label>
+              <label class="block text-xs text-slate-400 mb-1">Your Country Flag</label>
               <select id="subCountry" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"></select>
             </div>
           </div>
@@ -179,16 +182,29 @@
           </div>
 
           <button id="subSubmitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition">
-            Submit Record
+            Send Submission for Review
           </button>
         </form>
 
-        <div id="submissionReceipt" class="hidden mt-5 p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+        <div id="submissionReceipt" class="hidden mt-5 p-4 rounded-xl bg-slate-950/80 border border-emerald-500/40 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span id="submissionReceiptTitle" class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Submission Ready</span>
+            <span id="submissionReceiptTitle" class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Submission Sent</span>
             <button onclick="copySubmissionText()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-white">Copy Summary</button>
           </div>
           <pre id="submissionReceiptText" class="text-xs text-slate-300 whitespace-pre-wrap font-mono"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOD SUBMISSIONS QUEUE VIEW -->
+    <section id="view-submissions" class="hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-bold text-emerald-300">Pending Submissions</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Review player submissions. Approving adds the record (and their chosen country flag) directly to the level.</p>
+      </div>
+      <div id="submissionsContainer" class="space-y-3">
+        <div class="glass rounded-xl p-8 text-center text-slate-400">
+          No pending submissions right now.
         </div>
       </div>
     </section>
@@ -197,7 +213,7 @@
     <section id="view-mod" class="hidden space-y-6">
       <h2 class="text-xl font-bold text-cyan-300">Mod Panel</h2>
       <div class="grid md:grid-cols-2 gap-6">
-        <!-- Menu 1: Add Player Record -->
+        <!-- Menu 1: Add Player Record (No Flag field) -->
         <div class="glass rounded-xl p-5">
           <h3 class="text-lg font-semibold text-white mb-3">Add Player Record</h3>
           <form onsubmit="handleAddRecord(event)" class="space-y-3">
@@ -207,16 +223,10 @@
                 <option value="">Select a level...</option>
               </select>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Player Name</label>
-                <input id="recPlayer" type="text" required placeholder="e.g. cutz"
-                       class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Country Flag</label>
-                <select id="recCountry" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white"></select>
-              </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Player Name</label>
+              <input id="recPlayer" type="text" required placeholder="e.g. cutz"
+                     class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
             </div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">Progress (%)</label>
@@ -429,19 +439,20 @@
     let userRole = "viewer"; // viewer | mod | owner
     let levels = [];
     let packs = [];
+    let submissions = [];
     let moderators = [];
+    let unsubscribeSubmissions = null;
     const expandedLevelIds = new Set();
     let selectedPlayerKey = null;
 
-    function populateCountrySelects() {
+    function populateCountrySelect() {
       const optionsHtml = COUNTRIES.map(c => {
         const label = c.flag ? `${c.flag} ${c.name}` : c.name;
         return `<option value="${escapeAttr(c.flag)}">${escapeHtml(label)}</option>`;
       }).join("");
       document.getElementById("subCountry").innerHTML = optionsHtml;
-      document.getElementById("recCountry").innerHTML = optionsHtml;
     }
-    populateCountrySelects();
+    populateCountrySelect();
 
     function showToast(msg, isError = false) {
       const el = document.getElementById("toast");
@@ -460,6 +471,30 @@
       el.className = `text-[11px] flex items-center gap-1.5 ${ok ? "text-emerald-300" : "text-rose-300"}`;
     }
 
+    function syncSubmissionsListener() {
+      const isStaff = userRole === "mod" || userRole === "owner";
+      if (!isStaff) {
+        if (unsubscribeSubmissions) {
+          unsubscribeSubmissions();
+          unsubscribeSubmissions = null;
+        }
+        submissions = [];
+        renderSubmissions();
+        return;
+      }
+      if (unsubscribeSubmissions) return;
+
+      unsubscribeSubmissions = onSnapshot(collection(db, "submissions"), (snap) => {
+        submissions = snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        renderSubmissions();
+      }, (err) => {
+        console.error(err);
+        showToast("Submissions sync error (check Firestore rules).", true);
+      });
+    }
+
     function computeRole() {
       if (!currentUser || !currentUser.email) {
         userRole = "viewer";
@@ -474,10 +509,12 @@
         }
       }
 
-      document.getElementById("tab-mod").classList.toggle("hidden", !(userRole === "mod" || userRole === "owner"));
+      const isStaff = userRole === "mod" || userRole === "owner";
+      document.getElementById("tab-submissions").classList.toggle("hidden", !isStaff);
+      document.getElementById("tab-mod").classList.toggle("hidden", !isStaff);
       document.getElementById("tab-owner").classList.toggle("hidden", userRole !== "owner");
-      document.getElementById("subSubmitBtn").textContent =
-        (userRole === "mod" || userRole === "owner") ? "Publish Record Directly" : "Generate Submission Summary";
+
+      syncSubmissionsListener();
 
       const authArea = document.getElementById("authArea");
       if (currentUser) {
@@ -494,7 +531,7 @@
     }
 
     window.switchTab = (tab) => {
-      ["list", "packs", "leaderboard", "submit", "mod", "owner"].forEach(t => {
+      ["list", "packs", "leaderboard", "submit", "submissions", "mod", "owner"].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
       });
@@ -532,6 +569,7 @@
       renderLevelSelects();
       renderPackLevelCheckboxes();
       renderOwnerLevels();
+      renderSubmissions();
     }, (err) => {
       console.error(err);
       updateStatus("Firestore error (check rules)", false);
@@ -725,6 +763,83 @@
       }).join("");
     };
 
+    function renderSubmissions() {
+      const badge = document.getElementById("subCountBadge");
+      if (badge) badge.textContent = submissions.length;
+
+      const container = document.getElementById("submissionsContainer");
+      if (!container) return;
+
+      if (!submissions.length) {
+        container.innerHTML = `<div class="glass rounded-xl p-8 text-center text-slate-400">No pending submissions right now.</div>`;
+        return;
+      }
+
+      container.innerHTML = submissions.map(s => {
+        const lvl = levels.find(l => l.id === s.levelId);
+        const levelLabel = lvl
+          ? `#${lvl.rank} - ${lvl.name}`
+          : (s.levelName || "Unknown Level");
+
+        return `
+          <div class="glass rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 text-xs font-semibold">${escapeHtml(levelLabel)}</span>
+                <span class="text-white font-bold text-sm">${s.flag ? escapeHtml(s.flag) + " " : ""}${escapeHtml(s.player)}</span>
+                <span class="text-emerald-300 font-mono text-xs font-bold">${Number(s.progress)}%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                ${s.video ? `<a href="${escapeAttr(s.video)}" target="_blank" rel="noopener noreferrer" class="text-indigo-400 hover:underline">Completion Video</a>` : ""}
+                ${s.raw ? `<a href="${escapeAttr(s.raw)}" target="_blank" rel="noopener noreferrer" class="text-purple-300 hover:underline">Raw Footage</a>` : ""}
+              </div>
+              ${s.notes ? `<p class="text-xs text-slate-400">Notes: ${escapeHtml(s.notes)}</p>` : ""}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="approveSubmission('${s.id}')" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+                Approve &amp; Publish
+              </button>
+              <button onclick="rejectSubmission('${s.id}')" class="px-3 py-2 rounded-lg bg-rose-600/30 hover:bg-rose-600/60 text-rose-300 text-xs font-semibold transition">
+                Reject
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.approveSubmission = async (subId) => {
+      if (userRole !== "mod" && userRole !== "owner") return showToast("Permission denied.", true);
+      const sub = submissions.find(s => s.id === subId);
+      if (!sub) return;
+      const lvl = levels.find(l => l.id === sub.levelId);
+      if (!lvl) return showToast("Target level no longer exists. Reject this submission.", true);
+
+      try {
+        await appendRecordToLevel(sub.levelId, {
+          player: sub.player,
+          flag: sub.flag || "",
+          progress: Number(sub.progress) || 100,
+          video: sub.video || ""
+        });
+        await deleteDoc(doc(db, "submissions", subId));
+        showToast(`Approved ${sub.player}'s run on ${lvl.name}!`);
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to approve: " + err.message, true);
+      }
+    };
+
+    window.rejectSubmission = async (subId) => {
+      if (userRole !== "mod" && userRole !== "owner") return showToast("Permission denied.", true);
+      try {
+        await deleteDoc(doc(db, "submissions", subId));
+        showToast("Submission rejected and removed.");
+      } catch (err) {
+        showToast("Error: " + err.message, true);
+      }
+    };
+
     function renderPacks() {
       const container = document.getElementById("packsContainer");
       if (!packs.length) {
@@ -853,7 +968,6 @@
         }
       });
 
-      // Bonus pack points when a player beats every level in a pack
       packs.forEach(pack => {
         const bonus = Number(pack.bonusPoints) || 0;
         const packLevelIds = Array.isArray(pack.levelIds) ? pack.levelIds : [];
@@ -1073,24 +1187,27 @@
       const titleEl = document.getElementById("submissionReceiptTitle");
       const textEl = document.getElementById("submissionReceiptText");
 
-      if (userRole === "mod" || userRole === "owner") {
-        try {
-          await appendRecordToLevel(levelId, { player, flag, progress, video });
-          titleEl.textContent = "Published to List";
-          textEl.textContent = summary;
-          receiptEl.classList.remove("hidden");
-          e.target.reset();
-          document.getElementById("subProgress").value = 100;
-          showToast(`Published ${player}'s record (${progress}%)!`);
-        } catch (err) {
-          console.error(err);
-          showToast("Failed to publish record: " + err.message, true);
-        }
-      } else {
-        titleEl.textContent = "Submission Summary (Send to Mod/Owner)";
+      try {
+        await addDoc(collection(db, "submissions"), {
+          levelId,
+          levelName: `#${lvl.rank} - ${lvl.name}`,
+          player,
+          flag,
+          progress,
+          video,
+          raw,
+          notes,
+          createdAt: Date.now()
+        });
+        titleEl.textContent = "Submitted for Mod Review";
         textEl.textContent = summary;
         receiptEl.classList.remove("hidden");
-        showToast("Submission summary generated!");
+        e.target.reset();
+        document.getElementById("subProgress").value = 100;
+        showToast("Record sent to the Submissions queue!");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to submit: " + err.message, true);
       }
     };
 
@@ -1145,7 +1262,6 @@
 
       const levelId = document.getElementById("recLevelId").value;
       const player = document.getElementById("recPlayer").value.trim();
-      const flag = document.getElementById("recCountry").value;
       const progress = Math.min(100, Math.max(1, parseInt(document.getElementById("recProgress").value, 10) || 100));
       const video = document.getElementById("recVideo").value.trim();
 
@@ -1153,7 +1269,7 @@
       if (!lvl) return showToast("Select a valid level.", true);
 
       try {
-        await appendRecordToLevel(levelId, { player, flag, progress, video });
+        await appendRecordToLevel(levelId, { player, flag: "", progress, video });
         e.target.reset();
         document.getElementById("recProgress").value = 100;
         showToast(`Saved ${player}'s record (${progress}%)!`);
